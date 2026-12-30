@@ -7,6 +7,7 @@ import {
   useDisclosure, NumberInput, NumberInputField, NumberInputStepper, NumberIncrementStepper,
   NumberDecrementStepper, Textarea,
 } from "@chakra-ui/react";
+import { apiFetch } from "../api.js";
 
 function PerfilPrestador({ prestador: prestadorProp, usuario, onVoltar, onAtualizarMedia }) {
   const { id } = useParams();
@@ -17,7 +18,6 @@ function PerfilPrestador({ prestador: prestadorProp, usuario, onVoltar, onAtuali
   const [nota, setNota] = useState(5);
   const [comentario, setComentario] = useState("");
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
   // Buscar prestador
   useEffect(() => {
@@ -30,10 +30,9 @@ function PerfilPrestador({ prestador: prestadorProp, usuario, onVoltar, onAtuali
     const fetchPrestador = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`${API_BASE_URL}api/usuario/${id}`);
+        const res = await apiFetch(`/api/usuario/${id}`);
         if (!res.ok) throw new Error("Erro ao carregar prestador");
-        const data = await res.json();
-        setPrestador(data);
+        setPrestador(res.dados);
       } catch (err) {
         console.error("Erro ao carregar prestador:", err);
       } finally {
@@ -48,14 +47,12 @@ function PerfilPrestador({ prestador: prestadorProp, usuario, onVoltar, onAtuali
   const fetchAvaliacoesEMedia = async (usuarioId) => {
     try {
       // Avaliações
-      const resAval = await fetch(`${API_BASE_URL}/api/usuarios/${usuarioId}/avaliacoes`);
-      const dataAval = await resAval.json();
-      setAvaliacoes(Array.isArray(dataAval) ? dataAval : []);
+      const resAval = await apiFetch(`/api/usuarios/${usuarioId}/avaliacoes`);
+      setAvaliacoes(Array.isArray(resAval.dados) ? resAval.dados : []);
 
       // Média
-      const resMedia = await fetch(`${API_BASE_URL}/api/usuarios/${usuarioId}/avaliacoes/media`);
-      const dataMedia = await resMedia.json();
-      setPrestador((prev) => ({ ...prev, media_avaliacao: dataMedia.media || 0 }));
+      const resMedia = await apiFetch(`/api/usuarios/${usuarioId}/avaliacoes/media`);
+      setPrestador((prev) => ({ ...prev, media_avaliacao: resMedia.dados?.media || 0 }));
     } catch (err) {
       console.error("Erro ao buscar avaliações ou média:", err);
       setAvaliacoes([]);
@@ -83,29 +80,22 @@ function PerfilPrestador({ prestador: prestadorProp, usuario, onVoltar, onAtuali
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/avaliacoes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          usuario_id: prestador.id, // ⚠️ deve ser 'usuario_id'
-          avaliador_id: usuario.id,
-          nota,
-          comentario,
-        }),
+      // Quem está avaliando é descoberto pelo servidor a partir do token (não enviamos mais avaliador_id)
+      const { ok, dados } = await apiFetch("/api/avaliacoes", {
+        metodo: "POST",
+        corpo: { usuario_id: prestador.id, nota, comentario },
       });
 
-      const data = await res.json();
-
-      if (res.ok) {
+      if (ok) {
         // Atualiza avaliações localmente
-        setAvaliacoes((prev) => [data, ...prev]);
+        setAvaliacoes((prev) => [dados, ...prev]);
 
         // Atualiza média chamando backend novamente
         fetchAvaliacoesEMedia(prestador.id);
 
         // Atualiza média na lista de Prestadores do App, se função existir
         if (typeof onAtualizarMedia === "function") {
-          onAtualizarMedia(prestador.id, data.novaMedia || nota);
+          onAtualizarMedia(prestador.id, dados.novaMedia || nota);
         }
 
         onClose();
@@ -113,7 +103,7 @@ function PerfilPrestador({ prestador: prestadorProp, usuario, onVoltar, onAtuali
         setNota(5);
         alert("Avaliação enviada!");
       } else {
-        alert(data.error || "Erro ao enviar avaliação");
+        alert(dados?.error || "Erro ao enviar avaliação");
       }
     } catch (err) {
       console.error("Erro ao enviar avaliação:", err);
