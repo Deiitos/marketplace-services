@@ -6,6 +6,7 @@ import Prestadores from "./Pages/Prestadores.jsx";
 import Perfil from "./Pages/Perfil.jsx";
 import PerfilPrestador from "./Pages/PerfilPrestador.jsx"; // ✅ nova página
 import Layout from "./Layouts/topbar.jsx";
+import { lerSessao, salvarSessao, limparSessao } from "./api.js";
 
 function App() {
   const [usuarios, setUsuarios] = useState([]);
@@ -15,9 +16,19 @@ function App() {
   const [prestadorSelecionado, setPrestadorSelecionado] = useState(null); // ✅ novo estado
   const [prestadores, setPrestadores] = useState([]); // lista de prestadores
 
+  const handleLogout = () => {
+    setUsuarioLogado(null);
+    limparSessao();
+    setPagina("prestadores");
+  };
+
   useEffect(() => {
-    const usuarioStorage = localStorage.getItem("usuario");
-    if (usuarioStorage) setUsuarioLogado(JSON.parse(usuarioStorage));
+    const sessao = lerSessao();
+    if (sessao) setUsuarioLogado(sessao.usuario);
+
+    // O api.js dispara este evento quando o servidor recusa o token (expirou ou é inválido)
+    window.addEventListener("sessao-expirada", handleLogout);
+    return () => window.removeEventListener("sessao-expirada", handleLogout);
   }, []);
 
   const handleCadastro = (novoUsuario) => {
@@ -25,15 +36,10 @@ function App() {
     setModo("login");
   };
 
-  const handleLogin = (usuario) => {
-    setUsuarioLogado(usuario);
-    localStorage.setItem("usuario", JSON.stringify(usuario));
-  };
-
-  const handleLogout = () => {
-    setUsuarioLogado(null);
-    localStorage.removeItem("usuario");
-    setPagina("prestadores");
+  // Recebe { token, usuario } do login: guarda os dois e atualiza a tela
+  const handleLogin = (sessao) => {
+    salvarSessao(sessao);
+    setUsuarioLogado(sessao.usuario);
   };
 
   const abrirPerfilPrestador = (prestador) => {

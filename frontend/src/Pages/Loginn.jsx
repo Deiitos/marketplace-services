@@ -9,34 +9,27 @@ import {
   Heading,
   Text,
 } from "@chakra-ui/react";
+import { apiFetch } from "../api.js";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
-  const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!email || !senha) return setErro("Preencha email e senha");
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, senha }),
-      });
+      const { ok, dados } = await apiFetch("/api/login", { metodo: "POST", corpo: { email, senha } });
 
-      const data = await res.json();
-
-      if (res.ok) {
+      if (ok) {
         setErro("");
-        if (onLogin) onLogin(data); // atualiza estado no App
+        if (onLogin) onLogin(dados); // dados = { token, usuario }
         setEmail("");
         setSenha("");
       } else {
-        // Ajuste aqui: a API envia { message: "Email ou senha inválidos" }
-        setErro(data.message || "Erro no login");
+        setErro(dados?.message || dados?.error || "Erro no login");
       }
     } catch (err) {
       console.error(err);

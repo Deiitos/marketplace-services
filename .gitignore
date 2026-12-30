@@ -1,0 +1,26 @@
+# ---- Arquivos secretos: NUNCA vão para o Git ----
+.env
+.env.*
+!.env.example
+
+# ---- Dependências e builds ----
+node_modules/
+dist/
+build/
+.vite/
+
+# ---- Logs e sistema ----
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# ---- Editor ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# ---- Backups de banco (podem conter dados de usuários) ----
+*.sql.bak
+backup*.sql
+*.dump

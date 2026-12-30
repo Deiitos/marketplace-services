@@ -2,12 +2,12 @@
 import { useState, useEffect } from "react";
 import { VStack, Input, Select, Button, Box, Text, Avatar, Heading } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../api.js";
 
 function Prestadores({ onAbrirPerfil }) {
   const navigate = useNavigate();
   const [filtros, setFiltros] = useState({ nome: "", cidade: "", especialidade: "", avaliacao: "" });
   const [resultados, setResultados] = useState([]);
-  const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
   useEffect(() => {
     const filtrosSalvos = sessionStorage.getItem("filtrosPrestadores");
@@ -32,17 +32,17 @@ function Prestadores({ onAbrirPerfil }) {
   const handlePesquisar = async () => {
     try {
       const params = new URLSearchParams(
-        Object.entries(filtros).filter(([_, v]) => v !== "")
+        Object.entries(filtros).filter(([, v]) => v !== "")
       ).toString();
 
-      const res = await fetch(`${API_BASE_URL}/api/prestadores?${params}`);
-      if (!res.ok) throw new Error("Erro ao buscar prestadores");
+      const { ok, dados } = await apiFetch(`/api/prestadores?${params}`);
+      if (!ok) throw new Error("Erro ao buscar prestadores");
 
-      const data = await res.json();
-      setResultados(Array.isArray(data) ? data : []);
+      const lista = Array.isArray(dados) ? dados : [];
+      setResultados(lista);
 
       sessionStorage.setItem("filtrosPrestadores", JSON.stringify(filtros));
-      sessionStorage.setItem("resultadosPrestadores", JSON.stringify(data));
+      sessionStorage.setItem("resultadosPrestadores", JSON.stringify(lista));
     } catch (err) {
       console.error(err);
       alert("Erro ao buscar prestadores. Tente novamente.");

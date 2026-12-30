@@ -11,6 +11,7 @@ import {
   Select,
   Text,
 } from "@chakra-ui/react";
+import { apiFetch } from "../api.js";
 
 function Cadastro({ onCadastro }) {
   const [nome, setNome] = useState("");
@@ -20,7 +21,6 @@ function Cadastro({ onCadastro }) {
   const [especialidade, setEspecialidade] = useState("");
   const [cidade, setCidade] = useState("");
   const [erro, setErro] = useState("");
-  const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
   const handleCadastro = async (e) => {
     e.preventDefault();
@@ -35,28 +35,30 @@ function Cadastro({ onCadastro }) {
       return;
     }
 
+    if (senha.length < 8) {
+      setErro("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+
     try {
-      const res = await fetch(`${API_BASE_URL}/api/usuarios`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { ok, dados } = await apiFetch("/api/usuarios", {
+        metodo: "POST",
+        corpo: {
           nome,
           email,
-          senha, // o servidor deve gerar o hash
+          senha, // o servidor gera o hash (bcrypt); a senha pura nunca é guardada
           prestador,
           especialidade: prestador ? especialidade : null,
           cidade: prestador ? cidade : null,
-        }),
+        },
       });
 
-      const data = await res.json();
-
-      if (res.ok) {
+      if (ok) {
         setErro("");
         alert("Cadastro realizado com sucesso!");
-        if (onCadastro) onCadastro(data);
+        if (onCadastro) onCadastro(dados);
       } else {
-        setErro(data.error || "Erro ao cadastrar usuário");
+        setErro(dados?.error || "Erro ao cadastrar usuário");
       }
     } catch (err) {
       console.error(err);

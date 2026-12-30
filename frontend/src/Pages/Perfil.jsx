@@ -18,9 +18,9 @@ import {
   Spinner,
 } from "@chakra-ui/react";
 import { FaStar } from "react-icons/fa";
+import { apiFetch } from "../api.js";
 
 function Perfil({ usuario, onVoltar }) {
-  const [usuarioData, setUsuarioData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -35,19 +35,17 @@ function Perfil({ usuario, onVoltar }) {
   const [facebook, setFacebook] = useState("");
   const [avaliacoes, setAvaliacoes] = useState([]);
   const [mediaAvaliacoes, setMediaAvaliacoes] = useState(0);
-  const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
   useEffect(() => {
     if (!usuario) return;
 
     const fetchUsuario = async () => {
       try {
-        // Buscar dados completos do usuário logado
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/usuario/${usuario.id}`);
+        // Buscar dados do usuário logado
+        const res = await apiFetch(`/api/usuario/${usuario.id}`);
         if (!res.ok) throw new Error("Erro ao buscar dados do usuário");
-        const data = await res.json();
+        const data = res.dados;
 
-        setUsuarioData(data);
         setNome(data.nome || "");
         setCidade(data.cidade || "");
         setEspecialidade(data.especialidade || "");
@@ -59,9 +57,9 @@ function Perfil({ usuario, onVoltar }) {
         setMediaAvaliacoes(data.avaliacao || 0);
 
         // Buscar avaliações
-        const avalRes = await fetch(`${import.meta.env.VITE_API_URL}/api/usuarios/${usuario.id}/avaliacoes`);
+        const avalRes = await apiFetch(`/api/usuarios/${usuario.id}/avaliacoes`);
         if (!avalRes.ok) throw new Error("Erro ao buscar avaliações");
-        const avalData = await avalRes.json();
+        const avalData = avalRes.dados;
         setAvaliacoes(avalData);
 
         if (avalData.length > 0) {
@@ -82,25 +80,15 @@ function Perfil({ usuario, onVoltar }) {
   const handleSalvar = async () => {
     setSaving(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/usuario/${usuario.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nome,
-          cidade,
-          especialidade,
-          descricao,
-          foto,
-          linkedin,
-          instagram,
-          facebook,
-        }),
+      // O token vai automaticamente no cabeçalho (api.js). O servidor só aceita se o id for o seu.
+      const { ok, dados } = await apiFetch(`/api/usuario/${usuario.id}`, {
+        metodo: "PUT",
+        corpo: { nome, cidade, especialidade, descricao, foto, linkedin, instagram, facebook },
       });
-      const data = await res.json();
-      if (res.ok) {
+      if (ok) {
         alert("Perfil atualizado com sucesso!");
       } else {
-        alert(data.error || "Erro ao atualizar perfil");
+        alert(dados?.error || "Erro ao atualizar perfil");
       }
     } catch (err) {
       console.error(err);
@@ -109,6 +97,8 @@ function Perfil({ usuario, onVoltar }) {
     setSaving(false);
   };
 
+  // Upload de foto desativado por enquanto (o bloco de HTML correspondente está comentado abaixo).
+  // eslint-disable-next-line no-unused-vars
   const handleFotoChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -117,6 +107,7 @@ function Perfil({ usuario, onVoltar }) {
     reader.readAsDataURL(file);
   };
 
+  // eslint-disable-next-line no-unused-vars
   const handleRemoverFoto = () => setFoto("");
 
   if (loading) {
@@ -224,7 +215,7 @@ function Perfil({ usuario, onVoltar }) {
               <SimpleGrid columns={1} spacing={3}>
                 {avaliacoes.map((a, index) => (
                   <Box key={index} p={3} borderWidth="1px" borderRadius="md" bg="gray.50">
-                    <Text fontWeight="bold">{a.nome_usuario}</Text>
+                    <Text fontWeight="bold">{a.nome_avaliador}</Text>
                     <Text>{a.comentario}</Text>
                     <HStack>
                       <Text>Nota:</Text>
